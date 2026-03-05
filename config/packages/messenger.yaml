@@ -1,0 +1,37 @@
+framework:
+    messenger:
+        failure_transport: failed
+
+        transports:
+            async:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    exchange:
+                        name: logs
+                        type: direct
+                    queues:
+                        logs_queue:
+                            binding_keys: [log]
+                retry_strategy:
+                    max_retries: 3
+                    delay: 1000
+                    multiplier: 2
+                    max_delay: 0
+
+            failed:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    exchange:
+                        name: logs_dlq
+                        type: direct
+                    queues:
+                        logs_dlq_queue:
+                            binding_keys: [failed_log]
+
+        routing:
+            'App\Message\LogMessage': async
+
+        default_bus: messenger.bus.default
+
+        buses:
+            messenger.bus.default: ~

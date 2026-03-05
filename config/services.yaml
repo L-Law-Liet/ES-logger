@@ -1,0 +1,42 @@
+parameters:
+    elasticsearch.url: '%env(ELASTICSEARCH_URL)%'
+    log_message.max_retries: '%env(int:LOG_MESSAGE_MAX_RETRIES)%'
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/DependencyInjection/'
+            - '../src/Entity/'
+            - '../src/Kernel.php'
+
+    App\Controller\:
+        resource: '../src/Controller/'
+        tags: ['controller.service_arguments']
+
+    Elastic\Elasticsearch\Client:
+        factory: ['App\Service\ElasticsearchClientFactory', 'create']
+        arguments:
+            $elasticsearchUrl: '%elasticsearch.url%'
+
+    App\Service\LogIndexer:
+        arguments:
+            $client: '@Elastic\Elasticsearch\Client'
+
+    App\Service\LogIndexerInterface:
+        alias: App\Service\LogIndexer
+        public: true
+
+    App\Service\LogValidatorInterface:
+        alias: App\Service\LogValidator
+        public: true
+
+    App\MessageHandler\LogMessageHandler:
+        arguments:
+            $maxRetries: '%log_message.max_retries%'
+        tags:
+            - { name: messenger.message_handler }
